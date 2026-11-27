@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оформление заказа — NOIR</title>
+<meta name="theme-color" content="#11100e">
+<style>
+:root{color-scheme:dark;--bg:#11100e;--line:rgba(210,173,112,.25);--gold:#d2ad70;--ink:#f4eee4;--muted:#aaa092}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,rgba(173,126,60,.13),transparent 55%),var(--bg);color:var(--ink);font:15px/1.6 'DM Sans',Arial,sans-serif}
+.wrap{width:min(920px,calc(100% - 32px));margin:auto}.top{padding:24px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.logo{font:600 27px Georgia,serif;letter-spacing:.18em;color:var(--ink);text-decoration:none}.logo span{color:var(--gold)}.back{color:var(--gold);text-decoration:none;font-size:13px}
+main{padding:52px 0 80px}.eyebrow{color:var(--gold);letter-spacing:.22em;text-transform:uppercase;font-size:11px}.heading{font:42px/1.15 Georgia,serif;margin:10px 0 28px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.panel{background:linear-gradient(145deg,rgba(37,32,25,.96),rgba(24,22,19,.98));border:1px solid var(--line);padding:25px;border-radius:12px;min-width:0}.panel h2{font:25px Georgia,serif;color:var(--gold);margin:0 0 18px}.item{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.09)}.item small{display:block;color:var(--muted)}.total{display:flex;justify-content:space-between;padding-top:20px;margin-top:8px;font-size:18px}.total strong{color:var(--gold)}
+label{display:block;color:var(--muted);font-size:12px;margin:13px 0}input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:5px;background:#14120f;color:var(--ink);font:inherit;font-size:14px}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold)}textarea{resize:vertical}.submit{display:block;width:100%;margin-top:18px;padding:15px;border:1px solid var(--gold);border-radius:5px;background:var(--gold);color:#17130f;font:600 12px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}.submit:hover{background:transparent;color:var(--gold)}.submit:disabled{opacity:.45;cursor:not-allowed}.hint{color:var(--muted);font-size:12px;margin-top:14px}.empty{color:var(--muted);padding:12px 0}#addressWrap[hidden],#tipAmountWrap[hidden]{display:none!important}
+@media(max-width:680px){main{padding-top:35px}.heading{font-size:34px}.layout{grid-template-columns:1fr}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<header class="top wrap"><a class="logo" href="index.html">N<span>OIR</span></a><a class="back" href="index.html">← Вернуться на сайт</a></header>
+<main class="wrap">
+<div class="eyebrow">NOIR · Ваш заказ</div>
+<h1 class="heading">Оформление заказа</h1>
+<div class="layout">
+<section class="panel"><h2>Ваш заказ</h2><div id="orderItems" class="empty">Загружаем корзину…</div><div class="total"><span>Итого</span><strong id="orderTotal">0 ₽</strong></div><p class="hint">Состав заказа сохранён в корзине вашего браузера.</p></section>
+<section class="panel"><h2>Детали получения</h2>
+<form id="orderForm">
+<label for="method">Как получить заказ<select id="method"><option value="Самовывоз">Самовывоз</option><option value="Доставка курьером">Доставка курьером</option></select></label>
+<label for="name">Ваше имя<input id="name" autocomplete="name" placeholder="Как к вам обращаться" required></label>
+<label for="phone">Телефон<input id="phone" type="tel" autocomplete="tel" placeholder="+7 ..." required></label>
+<label id="addressWrap" for="address" hidden>Адрес доставки<input id="address" autocomplete="street-address" placeholder="Улица, дом, квартира"></label>
+<label for="comment">Комментарий к заказу<textarea id="comment" rows="3" placeholder="Пожелания, домофон, удобное время"></textarea></label>
+<label for="tip">Хотите оставить чаевые?<select id="tip"><option value="Нет">Нет, спасибо</option><option value="Да">Да, хочу оставить</option></select></label>
+<div id="tipAmountWrap" hidden><label for="tipAmount">Сколько чаевых оставить? (₽)<input id="tipAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 200"></label></div>
+<button class="submit" type="submit" id="sendOrder">Заказать</button>
+<p class="hint">Заказ будет подготовлен в Telegram для отправки ресторану. Онлайн-оплата не подключена.</p>
+</form>
+</section>
+</div>
+</main>
+<script>
+(()=>{
+const KEY='noir-shared-bill-v1', $=id=>document.getElementById(id);
+let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(items))items=[];}catch(e){items=[];}
+const money=n=>new Intl.NumberFormat('ru-RU').format(n)+' ₽';
+const method=$('method'),tip=$('tip'),tipWrap=$('tipAmountWrap'),tipAmount=$('tipAmount');
+function updateAddress(){const delivery=method.value==='Доставка курьером';$('addressWrap').hidden=!delivery;$('address').required=delivery;}
+function updateTip(){const enabled=tip.value==='Да';tipWrap.hidden=!enabled;tipAmount.required=enabled;if(!enabled)tipAmount.value='';}
+method.addEventListener('change',updateAddress);tip.addEventListener('change',updateTip);updateAddress();updateTip();
+function render(){const list=$('orderItems'),subtotal=items.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.qty)||0),0);if(!items.length){list.innerHTML='<div class="empty">Корзина пуста. Вернитесь в меню и добавьте блюда или напитки.</div>';$('orderTotal').textContent=money(0);$('sendOrder').disabled=true;return;}list.innerHTML='';items.forEach(x=>{const row=document.createElement('div');row.className='item';const left=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');name.textContent=x.name;meta.textContent=money(Number(x.price)||0)+' за шт. · '+(Number(x.qty)||0)+' шт.';left.append(name,meta);const price=document.createElement('strong');price.textContent=money((Number(x.price)||0)*(Number(x.qty)||0));row.append(left,price);list.append(row);});$('orderTotal').textContent=money(subtotal);}
+$('orderForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!items.length){alert('Корзина пуста. Вернитесь в меню и добавьте блюда.');return;}
+ const name=$('name').value.trim(),phone=$('phone').value.trim(),mode=method.value,address=$('address').value.trim(),comment=$('comment').value.trim();
+ if(!name||!phone||(mode==='Доставка курьером'&&!address)){alert('Заполните имя, телефон'+(mode==='Доставка курьером'?' и адрес доставки.':'.'));return;}
+ const tipValue=tip.value==='Да'?Number(tipAmount.value):0;if(tip.value==='Да'&&(!Number.isFinite(tipValue)||tipValue<1)){alert('Укажите сумму чаевых.');tipAmount.focus();return;}
+ const subtotal=items.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.qty)||0),0),total=subtotal+tipValue;
+ const lines=items.map(x=>`${x.name} × ${x.qty} — ${money((Number(x.price)||0)*(Number(x.qty)||0))}`).join('\n');
+ const msg=`Здравствуйте! Хочу оформить заказ в NOIR.\nПолучение: ${mode}\nИмя: ${name}\nТелефон: ${phone}${mode==='Доставка курьером'?'\nАдрес: '+address:''}\nКомментарий: ${comment||'—'}\n\nЗаказ:\n${lines}\nСумма заказа: ${money(subtotal)}\nЧаевые: ${tipValue?money(tipValue):'не оставляю'}\nИтого: ${money(total)}\n\nПрошу подтвердить заказ, стоимость доставки и способ оплаты.`;
+ window.location.href='https://t.me/share/url?url=&text='+encodeURIComponent(msg);
+});
+render();
+})();
+</script>
+</body></html>
